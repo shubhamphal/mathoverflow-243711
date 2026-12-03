@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow243711.exists_vonNeumann_monotone_wot_one_not_approx",
+    "Mathoverflow243711.mathoverflow_243711",
+    "Mathoverflow243711.exists_countablyDecomposable_approx_of_commute",
+    "Mathoverflow243711.exists_countablyDecomposable_approx_of_commutative",
+    "Mathoverflow243711.exists_countablyDecomposable_approx_of_half_le"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

@@ -1,0 +1,148 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Approximation of Monotone Sequences in von Neumann Algebras by Countably Decomposable Subalgebras (MathOverflow 243711)"
+  description: >-
+    Complete, self-contained Lean 4 disproof of MathOverflow question 243711
+    (posed by Nik Weaver on July 5, 2016; edited July 8, 2016), together with
+    the sharp positive commutativity dichotomy and companion AMS LaTeX paper in
+    paper/mathoverflow_243711.tex. Over three minimal Mathlib imports (using
+    elementary Visser polynomial square roots and Vigier monotone strong
+    limits, without continuous or Borel functional calculus), constructs on
+    H = l^2((Nat -> Bool) x Nat, C) inside the Type I_infinity block-diagonal
+    von Neumann algebra M an increasing sequence 0 <= x_n <= 1 converging
+    strongly and weakly to 1 such that for all epsilon <= 1/64, every von
+    Neumann subalgebra M_0 <= M admitting (y_n) with ||x_n - y_n|| <= epsilon
+    contains a continuum of pairwise orthogonal nonzero projections; proves the
+    conversely affirmative approximation theorem for all pairwise commuting
+    sequences (and all commutative M) for every epsilon > 0, and the universal
+    scalar-subalgebra threshold epsilon >= 1/2.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.OA", "math.FA"]
+  msc2020: ["46L10", "46L30", "47A60", "47B15"]
+
+sources:
+  - title: "Approximation of Monotone Sequences in von Neumann Algebras by Countably Decomposable Subalgebras"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_243711.tex"
+    relationship: "other"
+    note: "Original unconditional disproof of MathOverflow question 243711 (quantitative continuum-orthogonality obstruction for all epsilon <= 1/64 via a four-step noncommuting rank-one ladder, minimal-cutoff descent irreducibility, and central-support projections) together with the sharp affirmative theorem for pairwise commuting sequences and abelian von Neumann algebras and the universal epsilon >= 1/2 scalar threshold; formalized in Mathoverflow243711.lean with AMS paper paper/mathoverflow_243711.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Countably decomposable von Neumann algebras"
+    authors:
+      - "Nik Weaver"
+    type: "website"
+    location: "https://mathoverflow.net/questions/243711"
+    relationship: "background"
+    note: "Source MathOverflow question 243711 (asked July 5, 2016; edited July 8, 2016), asking whether for every von Neumann algebra M, every sequence (x_n) of positive elements of M increasing weak* to 1, and every epsilon > 0, there exist a countably decomposable von Neumann subalgebra M_0 <= M and a sequence (y_n) in M_0 with ||x_n - y_n|| <= epsilon for all n."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Quantum measurable cardinals"
+    authors:
+      - "David P. Blecher"
+      - "Nik Weaver"
+    type: "paper"
+    location: "Journal of Functional Analysis 273 (2017), no. 5, 1870-1890"
+    relationship: "background"
+    note: "Operator-algebraic motivation on completely additive and sequentially normal states on non-sigma-finite von Neumann algebras."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Theory of Operator Algebras I"
+    authors:
+      - "Masamichi Takesaki"
+    type: "book"
+    location: "Encyclopaedia of Mathematical Sciences, vol. 124, Springer-Verlag, Berlin, 2002"
+    relationship: "background"
+    note: "Standard reference for von Neumann algebras, weak* and weak/strong operator topologies on bounded sets, and countably decomposable (sigma-finite) algebras."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained proof over three minimal Mathlib imports of:
+    (1) the quantitative noncommutative disproof
+    exists_vonNeumann_monotone_wot_one_not_approx for all epsilon <= 1/64 with
+    continuum-many pairwise orthogonal nonzero projections in M_0; (2) the
+    unconditional disproof mathoverflow_243711 of MathOverflow question 243711;
+    (3) the universe-polymorphic affirmative dichotomy
+    exists_countablyDecomposable_approx_of_commute for all pairwise commuting
+    increasing positive sequences; (4) the abelian corollary
+    exists_countablyDecomposable_approx_of_commutative; and (5) the universal
+    scalar threshold exists_countablyDecomposable_approx_of_half_le for all
+    epsilon >= 1/2.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 75 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 243711 (Nik Weaver, 2016); formalized directly over three minimal Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents constructed the four-step noncommuting rank-one ladder counterexample, minimal-cutoff descent irreducibility proof, central-support separation, and Visser/Vigier commuting dichotomy, wrote Mathoverflow243711.lean, and prepared paper/mathoverflow_243711.tex."
+
+fidelity:
+  divergences: >-
+    None. CountablyDecomposable M requires every family of pairwise orthogonal
+    (p * q = 0) nonzero self-adjoint projections (IsStarProjection p) in
+    M : VonNeumannAlgebra H to be countable; positive monotone sequences use
+    Mathlib's Loewner order (0 <= x n, Monotone x); and for bounded monotone
+    positive sequences, weak* (sigma-weak) convergence to 1 agrees identically
+    with weak operator convergence <x_n v, w> -> <v, w> (and our counterexample
+    also converges strongly to 1 and automatically forces unit 1 even for
+    non-unital weak*-closed *-subalgebras when epsilon < 1), matching
+    MathOverflow question 243711 verbatim.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all five exported theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, and Quot.sound), verbatim fidelity audit against MathOverflow question 243711 (including explicit documentation of the remaining open factor case M = B(H)), independent exact rational verification of all irreducibility and separation bounds, and programmatic declaration-level alignment check against paper/mathoverflow_243711.tex."
+
+alignment:
+  namespace: "Mathoverflow243711"
+  statements:
+    - source: "Theorem 1.3 (paper/mathoverflow_243711.tex); quantitative noncommutative disproof for all epsilon <= 1/64"
+      lean: "Mathoverflow243711.exists_vonNeumann_monotone_wot_one_not_approx"
+      module: "Mathoverflow243711"
+      status: "proved"
+      note: "Exhibits H, M : VonNeumannAlgebra H, and monotone 0 <= x_n <= 1 in M converging strongly and weakly to 1 such that for all epsilon <= 1/64, every M_0 <= M containing (y_n) with ||x_n - y_n|| <= epsilon contains continuum-many pairwise orthogonal nonzero projections and fails CountablyDecomposable M_0."
+    - source: "Corollary 1.4 (paper/mathoverflow_243711.tex); negative resolution of MathOverflow question 243711"
+      lean: "Mathoverflow243711.mathoverflow_243711"
+      module: "Mathoverflow243711"
+      status: "proved"
+      note: "Unconditionally refutes that every monotone positive sequence increasing weak* (equivalently WOT) to 1 in a von Neumann algebra M can be uniformly epsilon-approximated inside a countably decomposable von Neumann subalgebra M_0 <= M."
+    - source: "Theorem 1.5 (paper/mathoverflow_243711.tex); sharp positive dichotomy for pairwise commuting sequences"
+      lean: "Mathoverflow243711.exists_countablyDecomposable_approx_of_commute"
+      module: "Mathoverflow243711"
+      status: "proved"
+      note: "Proves that for every von Neumann algebra M, every pairwise commuting monotone positive sequence x_n -> 1 WOT, and every epsilon > 0, there exist a commutative countably decomposable M_0 <= M and monotone 0 <= y_n <= x_n in M_0 with ||x_n - y_n|| <= epsilon."
+    - source: "Corollary 1.6 (paper/mathoverflow_243711.tex); unconditional affirmative answer for commutative von Neumann algebras"
+      lean: "Mathoverflow243711.exists_countablyDecomposable_approx_of_commutative"
+      module: "Mathoverflow243711"
+      status: "proved"
+      note: "Deduces the affirmative answer to MathOverflow question 243711 for every commutative von Neumann algebra M and every epsilon > 0."
+    - source: "Proposition 1.7 (paper/mathoverflow_243711.tex); universal scalar-subalgebra threshold epsilon >= 1/2"
+      lean: "Mathoverflow243711.exists_countablyDecomposable_approx_of_half_le"
+      module: "Mathoverflow243711"
+      status: "proved"
+      note: "Proves the affirmative answer for every von Neumann algebra M, every monotone positive sequence x_n -> 1 WOT, and every epsilon >= 1/2 via the scalar subalgebra {1}'' and y_n = (1/2) * 1."

@@ -1,0 +1,838 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[expansion=false]{microtype}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\newcommand{\leandus}{\textunderscore\allowbreak}
+\newcommand{\leandecl}[2]{{\let\_\leandus\texttt{#1}} (line~#2)}
+\newcommand{\leanid}[1]{{\let\_\leandus\texttt{#1}}}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\ran}{\mathrm{ran}}
+\newcommand{\RePart}{\mathrm{Re}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{question}[theorem]{Question}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\title[Monotone Sequences and Countably Decomposable Subalgebras]{Approximation
+of Monotone Sequences in von Neumann Algebras by Countably Decomposable
+Subalgebras}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 46L10; Secondary 46L30, 47A60, 47B15}
+\keywords{Von Neumann algebra, countably decomposable subalgebra, monotone
+operator sequence, weak operator topology, uniform approximation, central
+support projection, spectral projection}
+
+\begin{document}
+
+\begin{abstract}
+A von Neumann algebra $M$ is countably decomposable (or $\sigma$-finite) if
+every family of pairwise orthogonal nonzero self-adjoint projections in $M$ is
+countable. Nik Weaver asked in 2016 (MathOverflow 243711) whether, for every
+von Neumann algebra $M$, every increasing sequence $(x_n)_{n \ge 0}$ of
+positive elements of $M$ converging weak$^*$ (equivalently, in the weak
+operator topology) to $1$, and every $\varepsilon > 0$, there exist a countably
+decomposable von Neumann subalgebra $M_0 \subseteq M$ and a sequence
+$(y_n)_{n \ge 0}$ in $M_0$ with $\|x_n - y_n\| \le \varepsilon$ for all $n$. We
+answer this question in the negative and prove a sharp commutativity dichotomy.
+Inside the Type~$\mathrm{I}_\infty$ direct-product algebra
+$M = \ell^\infty(\{0,1\}^{\N}, B(\ell^2(\N, \C)))$ on
+$H = \ell^2(\{0,1\}^{\N} \times \N, \C)$, we construct an explicit increasing
+sequence $(x_n)$ of positive contractions converging strongly to $1$ such that,
+for every $\varepsilon \le 1/64$, every von Neumann subalgebra $M_0 \subseteq M$
+admitting $(y_n)$ in $M_0$ with $\sup_n \|x_n - y_n\| \le \varepsilon$ contains
+a continuum of pairwise orthogonal nonzero self-adjoint projections and hence
+is not countably decomposable. Conversely, in every von Neumann algebra $M$, if
+$(x_n)$ is pairwise commuting (in particular, if $M$ is abelian), then for
+every $\varepsilon > 0$ there exist a commutative countably decomposable von
+Neumann subalgebra $M_0 \subseteq M$ and an increasing sequence
+$0 \le y_n \le x_n$ in $M_0$ with $\sup_n \|x_n - y_n\| \le \varepsilon$; for
+general $(x_n)$ and $\varepsilon \ge 1/2$, the scalar subalgebra $\C \cdot 1$
+and $y_n = \frac{1}{2} \cdot 1$ suffice. All proofs are formally verified in
+Lean~4 using only elementary polynomial and monotone strong-operator functional
+calculus.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and main results}\label{sec:intro}
+
+\subsection{Background and problem statement}\label{subsec:bg}
+
+Let $H$ be a complex Hilbert space and $B(H)$ the $C^*$-algebra of bounded
+linear operators on $H$, with operator norm $\|\cdot\|$, adjoint $T \mapsto T^*$,
+and Loewner order $S \le T$ (meaning $T - S$ is self-adjoint and
+$\RePart\,\langle (T - S)v, v \rangle \ge 0$ for all $v \in H$, with inner
+product conjugate-linear in the first slot). A \emph{von Neumann algebra} on
+$H$ is a unital $*$-subalgebra $M \subseteq B(H)$ satisfying
+$M = M''$~\cite{Di81,KR97a,Ta02}. A self-adjoint projection $p \in M$ obeys
+$p^2 = p = p^*$, and projections $p, q$ are orthogonal when $pq = 0$.
+
+\begin{definition}[Countable decomposability;
+  \leandecl{CountablyDecomposable}{47}]\label{def:cd}
+A von Neumann algebra $M \subseteq B(H)$ is \emph{countably decomposable}
+(or \emph{$\sigma$-finite}~\cite{Bl06,Ta02}; see~\cite[Def.~5.5.14]{KR97a}) if
+every subset $S \subseteq M$ of pairwise orthogonal nonzero self-adjoint
+projections is countable.
+\end{definition}
+
+Countably decomposable von Neumann algebras are precisely those admitting a
+faithful normal state~\cite[Ch.~7]{KR97b},~\cite[Sec.~1.7]{Sa98},%
+~\cite[Prop.~II.3.19]{Ta02}.
+Motivated by quantum measurable cardinals and sequential normality of states on
+non-$\sigma$-finite von Neumann algebras~\cite{BW17} (see also the recent
+theory of quantum integrals in~\cite{BL26}), Nik Weaver posed the following
+question in July 2016.
+
+\begin{question}[{Weaver~\cite{We16}}]\label{q:weaver}
+Let $(x_n)_{n \ge 0}$ be a monotone increasing sequence of positive elements of
+an arbitrary von Neumann algebra $M$ which increase weak$^*$ to $1$, and let
+$\varepsilon > 0$. Must there exist a countably decomposable von Neumann
+subalgebra $M_0 \subseteq M$ and a sequence $(y_n)_{n \ge 0}$ in $M_0$ such
+that $\|x_n - y_n\| \le \varepsilon$ for all $n \ge 0$?
+\end{question}
+
+For a monotone sequence $(x_n)$ of positive operators, weak operator
+convergence $\langle x_n v, w \rangle \to \langle v, w \rangle$ implies the
+uniform bound $0 \le x_n \le 1$, and on norm-bounded subsets of $M$ the
+weak$^*$ ($\sigma$-weak) and weak operator topologies coincide; indeed, by
+Vigier's theorem~\cite{Vi46} (see~\cite[Sec.~104]{RSN90}), an increasing
+sequence of positive operators converges weak$^*$ to $1$ if and only if it
+converges strongly to $1$~\cite{Di81,KR97a,Ta02}. Every abstract $W^*$-algebra
+is $*$-isomorphic and weak$^*$-homeomorphic to a concrete von Neumann algebra
+$M \subseteq B(H)$~\cite[Thm.~1.16.7]{Sa98}, and all notions in
+Question~\ref{q:weaver} are intrinsic. As noted by de la Salle~\cite{dlS16},
+Question~\ref{q:weaver} has a positive answer for abelian $M$ by spectral
+discretization, whereas in the noncommutative case the approximants $y_n$ need
+not be monotone, positive, self-adjoint, or commuting, and $M_0 \subseteq M$
+may be chosen arbitrarily.
+
+\subsection{Main results}\label{subsec:main}
+
+Our first theorem resolves Question~\ref{q:weaver} in the negative, even for a
+sequence of positive contractions increasing strongly to $1$ in a
+Type~$\mathrm{I}_\infty$ direct product of copies of $B(\ell^2(\N, \C))$, with
+explicit threshold $\varepsilon = 1/64$.
+
+\begin{theorem}[Quantitative noncommutative disproof;
+  \leandecl{exists\_vonNeumann\_monotone\_wot\_one\_not\_approx}{2497}]\label{thm:neg}
+Let $\Omega = \{0, 1\}^{\N}$, $K = \ell^2(\N, \C)$, and
+$H = \ell^2(\Omega \times \N, \C) \cong \bigoplus_{\omega \in \Omega}^{\ell^2}
+K$, and let $M = \{Q_\omega : \omega \in \Omega\}' \subseteq B(H)$, where
+$Q_\omega \in B(H)$ is the orthogonal projection onto the $\omega$-th fiber.
+There exists a sequence $(x_n)_{n \ge 0}$ in $M$ such that:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item $0 \le x_n \le 1$ for all $n \ge 0$, and $x_m \le x_n$ for all
+    $m \le n$;
+  \item $\|x_n v - v\| \to 0$ for every $v \in H$, hence
+    $\langle x_n v, w \rangle \to \langle v, w \rangle$ for all $v, w \in H$;
+  \item for every $\varepsilon \le 1/64$ and every von Neumann subalgebra
+    $M_0 \subseteq M$ admitting $(y_n)_{n \ge 0}$ in $M_0$ with
+    $\|x_n - y_n\| \le \varepsilon$ for all $n \ge 0$, there exists a family
+    $\{z_\omega : \omega \in \Omega\} \subseteq M_0$ of nonzero self-adjoint
+    projections with $z_{\omega_1} z_{\omega_2} = 0$ for all
+    $\omega_1 \ne \omega_2$; in particular, $M_0$ is not countably
+    decomposable.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Disproof of Question~\ref{q:weaver};
+  \leandecl{mathoverflow\_243711}{2800}]\label{cor:mo243711}
+Question~\ref{q:weaver} has a negative answer (witnessed at
+$\varepsilon = 1/64 > 0$).
+\end{corollary}
+
+Conversely, pairwise commutativity of $(x_n)$ yields an unconditional positive
+answer in every von Neumann algebra $M$ of any type and in any universe, and
+$\varepsilon \ge 1/2$ yields a universal positive answer without commutativity.
+
+\begin{theorem}[Positive dichotomy for commuting sequences;
+  \leandecl{exists\_countablyDecomposable\_approx\_of\_commute}{3171}]\label{thm:comm}
+Let $H$ be any complex Hilbert space, $M \subseteq B(H)$ any von Neumann
+algebra, and $(x_n)_{n \ge 0}$ any monotone increasing sequence of positive
+elements of $M$ with $x_m x_n = x_n x_m$ for all $m, n \ge 0$ and
+$\langle x_n v, w \rangle \to \langle v, w \rangle$ for all $v, w \in H$. For
+every $\varepsilon > 0$, there exist a commutative, countably decomposable von
+Neumann subalgebra $M_0 \subseteq M$ and a monotone increasing sequence
+$(y_n)_{n \ge 0}$ in $M_0$ satisfying $0 \le y_n \le x_n$ and
+$\|x_n - y_n\| \le \varepsilon$ for all $n \ge 0$.
+\end{theorem}
+
+\begin{corollary}[Abelian von Neumann algebras;
+  \leandecl{exists\_countablyDecomposable\_approx\_of\_commutative}{3823}]\label{cor:abelian}
+Question~\ref{q:weaver} has an affirmative answer whenever $M$ is commutative.
+\end{corollary}
+
+\begin{proposition}[Large-tolerance threshold $\varepsilon \ge 1/2$;
+  \leandecl{exists\_countablyDecomposable\_approx\_of\_half\_le}{3839}]\label{prop:half}
+For every von Neumann algebra $M \subseteq B(H)$, every monotone increasing
+sequence $(x_n)_{n \ge 0}$ of positive operators in $M$ with
+$\langle x_n v, w \rangle \to \langle v, w \rangle$ for all $v, w \in H$, and
+every $\varepsilon \ge 1/2$, the scalar subalgebra
+$M_0 = \{1\}'' = B(H)' \subseteq M$ is countably decomposable and the constant
+sequence $y_n = \frac{1}{2} \cdot 1 \in M_0$ obeys
+$\|x_n - y_n\| \le 1/2 \le \varepsilon$ for all $n \ge 0$.
+\end{proposition}
+
+\subsection{Proof idea}\label{subsec:idea}
+
+On $K = \ell^2(\N, \C)$ with standard basis $(e_k)_{k \ge 0}$, rotated unit
+vectors $u_k = (e_k + e_{k+1})/\sqrt{2}$ and $v_k = (e_k - e_{k+1})/\sqrt{2}$,
+rank-one projections $E_k = |e_k\rangle\langle e_k|$,
+$R_k = |u_k\rangle\langle u_k|$, $R_k^\perp = |v_k\rangle\langle v_k|$, and
+prefix projections $D_k = \sum_{m < k} E_m$, the identity
+$R_k + R_k^\perp = E_k + E_{k+1}$ lets us interleave a noncommuting chain of
+fixed step size $1/4$ with arbitrary binary increments $\frac{1}{4}\omega(k)
+R_k^\perp$ inside a single sequence $0 \le X_n(\omega) \uparrow 1$
+(Definition~\ref{def:ladder}). Fixed linear combinations of $(X_n(\omega))$
+recover $E_k$, $R_k$, $D_k$, and $\frac{1}{4}\omega(k) R_k^\perp$ without
+decay. First, a minimal-cutoff descent (Lemma~\ref{lem:descent}) forces any
+projection $P \in B(K)$ commuting with a $(1/64)$-approximation $(S_n)$ of
+$(X_n(\omega))$ to equal $0$ or $1$ (Proposition~\ref{prop:irred}). Second,
+symmetrizing $y_n \in M_0$ to $s_n = \frac{1}{2}(y_n + y_n^*)$ and setting
+$N = \{s_n\}'' \subseteq M_0$, the central-support projections $z_\omega \in
+Z(N) \subseteq M_0$ onto $\bigcap\{\ker a : a \in N,\ \Phi_\omega(a) = 0\}$ are
+nonzero and satisfy $\Phi_{\omega_1}(z_{\omega_2}) \in \{0, 1\}$, forcing
+either $z_{\omega_1} z_{\omega_2} = 0$ or $z_{\omega_1} = z_{\omega_2}$; for
+$\omega_1(k) = 0 \ne 1 = \omega_2(k)$, the element
+$a = ((s_{4k+3} - s_{4k+2})^2 - \frac{1}{64}\cdot 1)_+ \in N$ separates
+$\ker \Phi_{\omega_1}|_N$ from $\ker \Phi_{\omega_2}|_N$, forcing
+$z_{\omega_1} z_{\omega_2} = 0$. Both the positive part $u_+$ and the upper
+spectral projections of Theorem~\ref{thm:comm} are constructed from scratch via
+Visser's polynomial square root~\cite{Vs37} and Vigier's theorem~\cite{Vi46},
+without Borel or continuous functional calculus imports.
+
+\section{Elementary positive-part calculus and monotone strong
+  limits}\label{sec:calc}
+
+Throughout this section $H$ is an arbitrary complex Hilbert space. By complex
+polarization, $T \in B(H)$ obeys $0 \le T$ if and only if $T = T^*$ and
+$\RePart\,\langle Tv, v \rangle \ge 0$ for all $v \in H$
+(\leandecl{nonneg\_iff\_selfAdjoint\_and\_re}{139}). For self-adjoint
+$T \in B(H)$ and $c \ge 0$, real polarization shows that
+$-c \cdot 1 \le T \le c \cdot 1$ is equivalent to $\|T\| \le c$
+(\leandecl{opNorm\_le\_of\_interval}{273},
+\leandecl{interval\_of\_selfAdjoint}{301}). Moreover, $0 \le T$ implies
+$0 \le A^* T A$ and $0 \le T^d$ for all $d \ge 0$, the positive cone is
+norm-closed, and every von Neumann algebra $M = M'' \subseteq B(H)$ is
+norm-closed (\leandecl{mem\_vna\_of\_tendsto}{396}).
+
+\begin{lemma}[\leandecl{nonneg\_le\_one\_of\_monotone\_wot\_one}{333},
+  \leandecl{norm\_apply\_sq\_le\_re\_inner}{349}]\label{lem:basic}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item If $(x_n)_{n \ge 0}$ in $B(H)$ is monotone increasing with
+    $0 \le x_n$ and $\langle x_n v, w \rangle \to \langle v, w \rangle$ for all
+    $v, w \in H$, then $x_n \le 1$ for every $n \ge 0$.
+  \item If $T \in B(H)$ obeys $0 \le T \le 1$, then
+    $\|Tv\|^2 \le \RePart\,\langle Tv, v \rangle$ for all $v \in H$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), $m \mapsto \RePart\,\langle x_m v, v \rangle$ is increasing with limit
+$\|v\|^2$, so $\RePart\,\langle x_n v, v \rangle \le \|v\|^2$. For~(2), expand
+$0 \le \RePart\,\langle T(v - Tv), v - Tv \rangle = \RePart\,\langle Tv, v
+\rangle - 2\|Tv\|^2 + \RePart\,\langle T(Tv), Tv \rangle$ and use
+$\RePart\,\langle T(Tv), Tv \rangle \le \|Tv\|^2$.
+\end{proof}
+
+Following Visser~\cite{Vs37} (see~\cite[Sec.~104]{RSN90}), define
+$c_{m,d} \in \R$ (\leandecl{visserCoeff}{412}) by $c_{0,d} = 0$ and
+$c_{m+1,d} = \frac{1}{2}(\delta_{d,1} + \sum_{j=0}^d c_{m,j} c_{m,d-j})$,
+scalars $s_m$ (\leandecl{visserScalar}{451}) by $s_0 = 0$ and
+$s_{m+1} = \frac{1}{2}(1 + s_m^2)$, and polynomial operators
+$r_m(C) = \sum_{d=0}^{2^m} c_{m,d} C^d$ (\leandecl{visserEval}{545}).
+
+\begin{lemma}[Visser polynomial square root]\label{lem:visser}
+For all $m \ge 0$, one has $0 \le c_{m,d} \le c_{m+1,d}$, $c_{m,d} = 0$ when
+$d > 2^m$, and $\sum_{d=0}^{2^m} c_{m,d} = s_m \in [0, 1]$ with
+$1 - s_m \le 2/(m + 2)$ \textup{(\leandecl{visserScalar\_bounds}{455},
+\leandecl{sum\_visserCoeff}{489})}; moreover,
+$r_{m+1}(C) = \frac{1}{2}(C + r_m(C)^2)$
+\textup{(\leandecl{visserEval\_succ}{561})} and
+$\|r_n(C) - r_m(C)\| \le s_n - s_m \le 2/(m + 2)$ whenever $\|C\| \le 1$ and
+$m \le n$ \textup{(\leandecl{visserEval\_dist\_le}{669})}. Hence, for every
+$0 \le B \le 1$ in $B(H)$, the operators $q_m = 1 - r_m(1 - B)$ converge in
+norm to $S \in B(H)$ obeying $0 \le S \le 1$, $S^2 = B$, and $AS = SA$ for all
+$A \in B(H)$ commuting with $B$ \textup{(\leandecl{visserSqrt\_tendsto}{698})}.
+\end{lemma}
+
+\begin{proof}
+The coefficient and recursion identities follow by induction on $m$ and Cauchy
+multiplication. For $t_m = 1 - s_m \in [0, 1]$, we have $t_0 = 1 \le 2/2$ and
+$t_{m+1} = t_m(1 - t_m/2)$; as $t \mapsto t(1 - t/2)$ is increasing on
+$[0, 1]$ and $t_m \le u_m := 2/(m + 2)$, we get
+$t_{m+1} \le u_m(1 - u_m/2) = 2(m + 1)/(m + 2)^2 \le 2/(m + 3)$. If
+$\|C\| \le 1$ and $m \le n$, then
+$\|r_n(C) - r_m(C)\| \le \sum_{d=0}^{2^n}(c_{n,d} - c_{m,d}) = s_n - s_m \le
+2/(m + 2)$. For $0 \le B \le 1$, set $C = 1 - B$; then $(r_m(C))$ converges in
+norm to $R \in B(H)$ with $0 \le R \le 1$ and $2R = C + R^2$, so
+$S = 1 - R$ satisfies $0 \le S \le 1$, $S^2 = 1 - C = B$, and commutes with the
+commutant of $B$.
+\end{proof}
+
+Lemma~\ref{lem:visser} immediately yields three consequences: (i)~if
+$A, B \ge 0$ commute, writing $(\|B\| + 1)^{-1} B = S^2$ with $AS = SA$ gives
+$AB = (\|B\| + 1) S^* A S \ge 0$ (\leandecl{mul\_nonneg\_of\_commute}{761});
+(ii)~if $T \ge 0$ and $\RePart\,\langle Tv, v \rangle = 0$,
+Lemma~\ref{lem:basic}(2) on $(\|T\| + 1)^{-1} T$ gives $Tv = 0$
+(\leandecl{eq\_zero\_of\_nonneg\_of\_re\_inner\_zero}{782}); and (iii)~if
+$S, T \ge 0$ commute with $S^2 = T^2$, then $D = S - T$ obeys $(S + T)D = 0$,
+whence $S(Dv) = T(Dv) = 0$, $\|Dv\|^2 = \langle D^2 v, v \rangle = 0$, and
+$S = T$ (\leandecl{eq\_of\_nonneg\_sq\_eq}{804}).
+
+For self-adjoint $u \in B(H)$, set $M_u = \|u\| + 1$, $w = M_u^{-1} u$, and
+define $|u| = M_u \lim_{m \to \infty}(1 - r_m(1 - w^2))$
+(\leandecl{opAbs}{830}), $u_+ = \frac{1}{2}(|u| + u)$
+(\leandecl{opPosPart}{836}), and $u_- = \frac{1}{2}(|u| - u)$
+(\leandecl{opNegPart}{840}).
+
+\begin{proposition}[Elementary positive-part calculus;
+  \leandecl{opAbs\_spec}{843}, \leandecl{opPosPart\_mul\_opNegPart}{983},
+  \leandecl{map\_opPosPart\_of\_mono}{1021},
+  \leandecl{opPosPart\_le\_of\_nonneg}{1042},
+  \leandecl{opPosPart\_mono\_of\_commute}{1123}]\label{prop:pospart}
+Let $u \in B(H)$ be self-adjoint.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item $|u| \ge 0$, $|u|^2 = u^2$, $\pm u \le |u|$, $|u|$ and $u_\pm$ commute
+    with every $A$ commuting with $u$, and $|u|, u_\pm \in M$ for every von
+    Neumann algebra $M \ni u$.
+  \item $u_+ \ge 0$, $u_- \ge 0$, $u_+ - u_- = u$, $u \le u_+$, and
+    $u_+ u_- = 0$; in particular $u \le 0$ implies $u_+ = 0$.
+  \item If $M \subseteq B(H)$ is a von Neumann algebra containing $u$ and
+    $\Phi : B(H) \to B(K)$ is a positive complex-linear map with
+    $\Phi(u) = \Phi(u)^*$ and $\Phi(pq) = \Phi(p)\Phi(q)$ for all $p \in M$ and
+    $q \in B(H)$, then $\Phi(u_+) = \Phi(u)_+$.
+  \item If $v \in B(H)$ is self-adjoint with $u \le v$ and $uv = vu$, then
+    $u_+ \le v_+$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For~(1), $q_m = 1 - r_m(1 - w^2)$ satisfies
+$q_{m+1} \mp w = (q_m \mp w)(1 - \frac{1}{2}(q_m \pm w))$ with
+$1 - \frac{1}{2}(q_m \pm w) \ge 0$, so induction gives $q_m \ge \pm w$; passing
+to the norm limit and noting $q_m \in M$ gives~(1). Claim~(2) follows from~(1)
+and $4 u_+ u_- = |u|^2 - u^2 = 0$. For~(3), $\Phi(|u|) \ge 0$ satisfies
+$\Phi(|u|)^2 = \Phi(u)^2 = |\Phi(u)|^2$ and commutes with $\Phi(u)$, hence with
+$|\Phi(u)|$, so $\Phi(|u|) = |\Phi(u)|$ and $\Phi(u_+) = \Phi(u)_+$. For~(4),
+it suffices to show $u_+ \le w$ whenever $w \ge 0$, $u \le w$, and $uw = wu$
+(taking $w = v_+$). Put $z = w - u_+$; using $z_+ z_- = 0$ and $u_+ u_- = 0$,
+we have $0 \le z_- u_+(w - u) = z_- u_+ z = -u_+ z_-^2 \le 0$, so
+$u_+ z_-^2 = 0$. Hence $-z_-^3 = z_-^2 z = z_-^2 w \ge 0 \ge -z_-^3$, so
+$z_-^3 = 0$, $(z_-^2)^2 = 0$, $z_- = 0$, and $w - u_+ = z_+ \ge 0$.
+\end{proof}
+
+For any self-adjoint set $G \subseteq B(H)$, its commutant $G'$ is a von
+Neumann algebra (\leandecl{vnaOfSet}{1132}) and $G'' = (G')'$
+(\leandecl{doubleCommutant}{1154}) is the least von Neumann algebra containing
+$G$.
+
+\begin{lemma}[{Vigier's theorem~\cite{Vi46};
+  \leandecl{exists\_sot\_limit\_of\_monotone}{1177}}]\label{lem:vigier}
+Every monotone increasing sequence $(a_m)_{m \ge 0}$ in $B(H)$ with
+$0 \le a_m \le 1$ converges strongly to an operator $e \in B(H)$ with
+$0 \le e \le 1$ and $a_m \le e$ for all $m$, and $e \in M$ for every von
+Neumann algebra $M$ containing all $a_m$.
+\end{lemma}
+
+\begin{proof}
+For each $v \in H$, the bounded increasing sequence
+$r_m(v) = \RePart\,\langle a_m v, v \rangle$ is Cauchy, and
+Lemma~\ref{lem:basic}(2) gives $\|a_n v - a_m v\|^2 \le r_n(v) - r_m(v)$ for
+$m \le n$. Thus $e(v) = \lim_{m \to \infty} a_m v$ defines $e \in B(H)$ with
+$0 \le a_m \le e \le 1$, and $e$ commutes with $M'$, so $e \in M'' = M$.
+\end{proof}
+
+Likewise, strong limits of pairwise commuting sequences commute
+(\leandecl{sot\_commute}{1274}).
+
+\section{The four-step rank-one ladder and stable
+  irreducibility}\label{sec:ladder}
+
+For $u, w$ in a complex Hilbert space $E$, write $|w\rangle\langle u| \in B(E)$
+for $x \mapsto \langle u, x \rangle w$ (\leandecl{rankOne}{1308}); when
+$\|u\| = 1$, $|u\rangle\langle u|$ is a positive self-adjoint projection
+(\leandecl{isStarProjection\_rankOne}{1315}). Set $K = \ell^2(\N, \C)$
+(\leandecl{FiberH}{1294}) with standard orthonormal basis $(e_k)_{k \ge 0}$
+(\leandecl{stdBasis}{1332}), and let $\Omega = \{0, 1\}^{\N}$
+(\leandecl{SeqIdx}{1293}), which is uncountable by Cantor diagonalization
+(\leandecl{not\_countable\_seqIdx}{1297}). For each $k \in \N$, put
+$u_k = (e_k + e_{k+1})/\sqrt{2}$ (\leandecl{plusVec}{1346}),
+$v_k = (e_k - e_{k+1})/\sqrt{2}$ (\leandecl{minusVec}{1349}),
+$E_k = |e_k\rangle\langle e_k|$ (\leandecl{basisProj}{1379}),
+$R_k = |u_k\rangle\langle u_k|$ (\leandecl{plusProj}{1382}),
+$R_k^\perp = |v_k\rangle\langle v_k|$ (\leandecl{minusProj}{1385}), and
+$D_k = \sum_{m=0}^{k-1} E_m$ (\leandecl{prefixProj}{1388}, with $D_0 = 0$).
+Direct expansion yields $R_k + R_k^\perp = E_k + E_{k+1}$
+(\leandecl{plusProj\_add\_minusProj}{1396}).
+
+\begin{definition}[Four-step fiber ladder;
+  \leandecl{fiberLadder}{1473}]\label{def:ladder}
+For $\omega \in \Omega$, $k \in \N$, and $r \in \{0, 1, 2, 3\}$, define
+$X_{4k+r}(\omega) \in B(K)$ by
+\[
+  X_{4k+r}(\omega) := \begin{cases}
+    D_k + \tfrac{1}{2} E_k, & r = 0, \\[2pt]
+    D_k + \tfrac{3}{4} E_k, & r = 1, \\[2pt]
+    D_k + \tfrac{3}{4} E_k + \tfrac{1}{4} R_k, & r = 2, \\[2pt]
+    D_k + \tfrac{3}{4} E_k + \tfrac{1}{4} R_k + \tfrac{\omega(k)}{4} R_k^\perp,
+      & r = 3.
+  \end{cases}
+\]
+\end{definition}
+
+\begin{lemma}[Monotonicity and exact recovery]\label{lem:ladder}
+For each $\omega \in \Omega$, the ladder satisfies
+$0 \le X_n(\omega) \le X_{n+1}(\omega) \le 1$ for all $n \ge 0$ and
+$D_k \le X_n(\omega)$ for all $n \ge 4k$
+\textup{(\leandecl{fiberLadder\_step\_nonneg}{1513},
+\leandecl{fiberLadder\_mono}{1586}, \leandecl{fiberLadder\_nonneg}{1589},
+\leandecl{fiberLadder\_le\_one}{1594})}. Moreover, for every $k \ge 0$
+\textup{(\leandecl{fiberLadder\_recover\_basis}{1618},
+\leandecl{fiberLadder\_recover\_plus}{1624},
+\leandecl{fiberLadder\_recover\_prefix}{1629},
+\leandecl{fiberLadder\_recover\_bit}{1637})}:
+\begin{align*}
+  E_k &= 4\bigl(X_{4k+1}(\omega) - X_{4k}(\omega)\bigr), &
+  R_k &= 4\bigl(X_{4k+2}(\omega) - X_{4k+1}(\omega)\bigr), \\
+  D_k &= 3 X_{4k}(\omega) - 2 X_{4k+1}(\omega), &
+  X_{4k+3}(\omega) - X_{4k+2}(\omega) &= \tfrac{\omega(k)}{4} R_k^\perp.
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+The first three steps within block $k$ are $\frac{1}{4} E_k$, $\frac{1}{4} R_k$,
+and $\frac{\omega(k)}{4} R_k^\perp$, all positive. At the block transition,
+$D_{k+1} = D_k + E_k$ and $\frac{1}{4}(R_k + R_k^\perp) =
+\frac{1}{4}(E_k + E_{k+1})$ give
+$X_{4(k+1)}(\omega) - X_{4k+3}(\omega) = \frac{1 - \omega(k)}{4} R_k^\perp +
+\frac{1}{4} E_{k+1} \ge 0$. Also $X_0(\omega) = \frac{1}{2} E_0 \ge 0$,
+$X_n(\omega) \le X_{4(n+1)}(\omega) \le D_{n+2} \le 1$, and
+$X_n(\omega) \ge X_{4k}(\omega) \ge D_k$ for $n \ge 4k$. The four algebraic
+identities are immediate from Definition~\ref{def:ladder}.
+\end{proof}
+
+\begin{lemma}[Minimal-cutoff descent]\label{lem:descent}
+If a self-adjoint projection $T \in B(K)$ obeys $\|T e_k\| \le 9/50$ and
+$\|(1 - T) D_k T\| \le 5/64$ for every $k \in \N$, then $T = 0$
+\textup{(\leandecl{proj\_eq\_zero\_of\_basis\_and\_prefix\_small}{1644})}.
+\end{lemma}
+
+\begin{proof}
+Suppose $T \ne 0$, and pick a unit vector $v_0 \in \ran(T)$; since
+$\|D_k v_0\|^2 \to 1$, some $k$ satisfies $\|D_k v_0\|^2 \ge 1/2$. Let $k_0$ be
+the least natural number for which some $u \in K$ obeys $Tu = u$, $\|u\| = 1$,
+and $\|D_{k_0} u\|^2 \ge 1/2$. Since $D_0 = 0$, write $k_0 = j + 1$, put
+$D = D_{j+1}$, and set $w = T(Du) \in \ran(T)$. As $Du - w = (1 - T)DT u$, we
+have $\|Du - w\| \le 5/64$. Because $(45/64)^2 = 2025/4096 < 1/2$, we get
+$\|Du\| \ge 45/64$ and hence $\|w\| \ge 45/64 - 5/64 = 5/8 > 3/5$; moreover,
+$\|(1 - D)w\| = \|(1 - D)(w - Du)\| \le 5/64$. Thus the unit vector
+$\widehat{w} = w/\|w\| \in \ran(T)$ satisfies
+$\|(1 - D)\widehat{w}\| \le (5/64)/(3/5) = 25/192$ and
+$|\widehat{w}_j| = |\langle e_j, T\widehat{w} \rangle| =
+|\langle Te_j, \widehat{w} \rangle| \le 9/50$, yielding
+\[
+  \|D_j \widehat{w}\|^2
+    = 1 - \|(1 - D)\widehat{w}\|^2 - |\widehat{w}_j|^2
+    \ge 1 - \Bigl(\frac{25}{192}\Bigr)^2 - \Bigl(\frac{9}{50}\Bigr)^2
+    = \frac{21902879}{23040000} > \frac{1}{2},
+\]
+contradicting the minimality of $k_0 = j + 1$.
+\end{proof}
+
+\begin{proposition}[Uniform stable irreducibility at $\varepsilon = 1/64$;
+  \leandecl{proj\_trivial\_of\_approx\_fiberLadder}{1761}]\label{prop:irred}
+Let $\omega \in \Omega$, let $(S_n)_{n \ge 0}$ in $B(K)$ satisfy
+$\|X_n(\omega) - S_n\| \le 1/64$ for all $n \ge 0$, and let $P \in B(K)$ be a
+self-adjoint projection with $P S_n = S_n P$ for all $n \ge 0$. Then $P = 0$ or
+$P = 1$.
+\end{proposition}
+
+\begin{proof}
+Set $Q = 1 - P$. For each $(R_1, R_2) \in \{(P, Q), (Q, P)\}$, $R_1 S_n R_2 = 0$
+gives $\|R_1 X_n(\omega) R_2\| \le 1/64$, so Lemma~\ref{lem:ladder} yields
+$\|R_1 E_k R_2\| \le 1/8$, $\|R_1 R_k R_2\| \le 1/8$, and
+$\|R_1 D_k R_2\| \le 5/64$ for every $k \in \N$. For any unit vector $u \in K$,
+testing $P|u\rangle\langle u|Q$ on $Qu$ yields
+$\|Pu\|\,\|Qu\| \le \|P|u\rangle\langle u|Q\|$, while
+$\|Pu\|^2 + \|Qu\|^2 = 1$. At $u = e_k$, $\|Pe_k\|^2 \|Qe_k\|^2 \le 1/64 <
+(81/2500)(2419/2500) = 195939/6250000$, forcing $\min(\|Pe_k\|, \|Qe_k\|) \le
+9/50$. Next, if $\|R_1 e_k\| \le 9/50$ yet $\|R_1 e_{k+1}\| > 9/50$, then
+$\|R_2 e_{k+1}\| \le 9/50$, so $\|R_2 e_k\|, \|R_1 e_{k+1}\| \ge
+\sqrt{2419/2500} > 41/50$; using $1/\sqrt{2} \ge 2/3$, both $\|R_1 u_k\|$ and
+$\|R_2 u_k\|$ are at least $\frac{2}{3}(41/50 - 9/50) = 32/75$, contradicting
+$\|Pu_k\|\,\|Qu_k\| \ge 1024/5625 > 1/8$. By induction, one of
+$T \in \{P, Q\}$ satisfies $\|Te_k\| \le 9/50$ and
+$\|(1 - T) D_k T\| \le 5/64$ for all $k$, so $T = 0$ by
+Lemma~\ref{lem:descent}.
+\end{proof}
+
+\section{Block-diagonal construction and disproof of
+  Question~\ref{q:weaver}}\label{sec:neg}
+
+Let $H = \ell^2(\Omega \times \N, \C)$ (\leandecl{TotalH}{1295}). For each
+$\omega \in \Omega$, define the isometric inclusion $\iota_\omega : K \to H$
+(\leandecl{fiberIncl}{1953}) by $(\iota_\omega u)(\omega', m) =
+\delta_{\omega',\omega} u(m)$ and its adjoint $\pi_\omega : H \to K$
+(\leandecl{fiberRestr}{1989}) by $(\pi_\omega v)(m) = v(\omega, m)$, so
+$\pi_\omega \iota_\omega = 1_K$ and $Q_\omega = \iota_\omega \pi_\omega$
+(\leandecl{fiberSectorProj}{2052}) is the $\omega$-th fiber projection. Set
+$M = \{Q_\omega : \omega \in \Omega\}' \subseteq B(H)$
+(\leandecl{blockDiagVNA}{2060}) and $\Phi_\omega(a) = \pi_\omega a \iota_\omega$
+(\leandecl{blockCoord}{2069}).
+
+\begin{lemma}[Fiber compressions and global ladder]\label{lem:block}
+The fiber compressions $\Phi_\omega$ and block-diagonal operators satisfy:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item Each $\Phi_\omega : B(H) \to B(K)$ is linear, unital, positive,
+    contractive, and $*$-preserving \textup{(\leandecl{blockCoord\_star}{2088},
+    \leandecl{blockCoord\_norm\_le}{2123},
+    \leandecl{blockCoord\_nonneg}{2144})}, and satisfies
+    $\Phi_\omega(ab) = \Phi_\omega(a)\Phi_\omega(b)$ for every $a \in M$ and
+    $b \in B(H)$ \textup{(\leandecl{blockCoord\_mul}{2093})}.
+  \item Every family $(T_\omega)_{\omega \in \Omega}$ in $B(K)$ with
+    $\sup_\omega \|T_\omega\| \le 1$ defines an operator
+    $\bigoplus_\omega T_\omega \in M$ of norm at most $1$ with
+    $\Phi_\omega(\bigoplus_{\omega'} T_{\omega'}) = T_\omega$, preserving the
+    Loewner order \textup{(\leandecl{mkBlockDiag}{2155},
+    \leandecl{mkBlockDiag\_mem}{2258}, \leandecl{mkBlockDiag\_le}{2284})}. In
+    particular, $x_n := \bigoplus_{\omega \in \Omega} X_n(\omega) \in M$
+    \textup{(\leandecl{ladderOp}{2322})} satisfies
+    $0 \le x_n \le x_{n+1} \le 1$ and $\|x_n v - v\| \to 0$ for all $v \in H$
+    \textup{(\leandecl{ladderOp\_mem}{2325}, \leandecl{ladderOp\_nonneg}{2328},
+    \leandecl{ladderOp\_le\_one}{2334}, \leandecl{ladderOp\_mono}{2340},
+    \leandecl{ladderOp\_tendsto\_sot}{2343})}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+In~(1), if $a \in M$, then $a Q_\omega = Q_\omega a$ gives
+$\Phi_\omega(a)\Phi_\omega(b) = \pi_\omega a Q_\omega b \iota_\omega =
+\pi_\omega Q_\omega a b \iota_\omega = \Phi_\omega(ab)$; the remaining clauses
+follow from $\pi_\omega^* = \iota_\omega$ and $\pi_\omega \iota_\omega = 1_K$.
+In~(2), fiberwise summation establishes contractivity, membership in $M$, and
+order monotonicity. For strong convergence of $x_n$, let $v \in H$ and
+$\delta > 0$. By Tonelli's theorem, choose $k \in \N$ so that
+$\sum_{m \ge k} \sum_{\omega \in \Omega} |v(\omega, m)|^2 < \delta^2$, and put
+$P_k = \bigoplus_\omega D_k \in M$. For all $n \ge 4k$, $P_k \le x_n \le 1$, so
+Lemma~\ref{lem:basic}(2) gives
+$\|x_n v - v\|^2 \le \RePart\,\langle (1 - x_n)v, v \rangle \le
+\RePart\,\langle (1 - P_k)v, v \rangle < \delta^2$.
+\end{proof}
+
+Note that if a closed subspace $V \subseteq H$ with orthogonal projection
+$P_V \in B(H)$ is invariant under $b$ and $b^*$, then $P_V b = b P_V$
+(\leandecl{starProjection\_comm\_of\_mapsTo}{2468}).
+
+\begin{proof}[Proof of Theorem~\ref{thm:neg} and Corollary~\ref{cor:mo243711}]
+Parts~(1) and~(2) follow from Lemma~\ref{lem:block}(2). For~(3), let
+$\varepsilon \le 1/64$, $M_0 \subseteq M$, and $y_n \in M_0$ satisfy
+$\|x_n - y_n\| \le \varepsilon$ for all $n$. The self-adjoint operators
+$s_n = \frac{1}{2}(y_n + y_n^*) \in M_0$ satisfy $\|x_n - s_n\| \le 1/64$. Put
+$G = \{s_n : n \ge 0\}$ and $N = G'' \subseteq M_0 \subseteq M$. For each
+$\omega \in \Omega$, let $z_\omega \in B(H)$ be the orthogonal projection onto
+the closed subspace
+$V_\omega = \bigcap \{ \ker a : a \in N,\ \Phi_\omega(a) = 0 \}$.
+
+If $c \in G'$ and $a \in N$ with $\Phi_\omega(a) = 0$, then $ac = ca$ preserves
+$\ker a$, so $c(V_\omega) \subseteq V_\omega$ and thus $z_\omega \in (G')' = N
+\subseteq M_0$. If $c \in N$ and $a \in N$ with $\Phi_\omega(a) = 0$, then
+$ac \in N$ and $\Phi_\omega(ac) = \Phi_\omega(a)\Phi_\omega(c) = 0$ by
+Lemma~\ref{lem:block}(1), so $c(V_\omega) \subseteq V_\omega$ and
+$z_\omega \in Z(N)$. Moreover, $\ran(\iota_\omega) \subseteq V_\omega$ (since
+$\Phi_\omega(a) = 0$ implies $\|a \iota_\omega u\|^2 =
+\langle u, \Phi_\omega(a^* a) u \rangle = 0$), so $z_\omega \iota_\omega =
+\iota_\omega$, $\Phi_\omega(z_\omega) = 1_K$ (hence $z_\omega \ne 0$), and for
+every $a \in N$, $\Phi_\omega(a) = 0$ holds if and only if $a z_\omega = 0$.
+
+For any $\omega_1, \omega_2 \in \Omega$, the projection
+$P = \Phi_{\omega_1}(z_{\omega_2}) \in B(K)$ commutes with every
+$S_n = \Phi_{\omega_1}(s_n)$, and $\|X_n(\omega_1) - S_n\| \le
+\|x_n - s_n\| \le 1/64$, so Proposition~\ref{prop:irred} gives $P = 0$ (hence
+$z_{\omega_2} z_{\omega_1} = 0$) or $P = 1_K$ (hence
+$\Phi_{\omega_1}(1 - z_{\omega_2}) = 0$ and
+$z_{\omega_1} = z_{\omega_2} z_{\omega_1}$). Now let $\omega_1 \ne \omega_2$;
+by symmetry ($z_{\omega_1} z_{\omega_2} = z_{\omega_2} z_{\omega_1}$), choose
+$k$ with $\omega_1(k) = 0$ and $\omega_2(k) = 1$. If
+$z_{\omega_1} z_{\omega_2} \ne 0$, then $z_{\omega_1} = z_{\omega_2}$. Form
+$d = s_{4k+3} - s_{4k+2} \in N$, $u = d^2 - \frac{1}{64}\cdot 1 \in N$, and
+$a = u_+ \in N$. By Proposition~\ref{prop:pospart}(3) and
+Lemma~\ref{lem:block}(1), $\Phi_\omega(a) = (\Phi_\omega(d)^2 -
+\frac{1}{64}\cdot 1_K)_+$. On fiber $\omega_1$, $\|\Phi_{\omega_1}(d)\| \le
+1/32$, so $\Phi_{\omega_1}(d)^2 \le \frac{1}{1024}\cdot 1_K \le
+\frac{1}{64}\cdot 1_K$ and $\Phi_{\omega_1}(a) = 0$. On fiber $\omega_2$,
+$\|\Phi_{\omega_2}(d) - \frac{1}{4} R_k^\perp\| \le 1/32$, so
+$\|\Phi_{\omega_2}(d) v_k\| \ge 1/4 - 1/32 = 7/32$ and
+$\RePart\,\langle \Phi_{\omega_2}(u) v_k, v_k \rangle \ge 49/1024 - 16/1024 =
+33/1024 > 0$, whence $\Phi_{\omega_2}(a) \ne 0$ (as
+$\Phi_{\omega_2}(u) \le \Phi_{\omega_2}(a)$). Yet $\Phi_{\omega_1}(a) = 0$ and
+$z_{\omega_1} = z_{\omega_2}$ give $a z_{\omega_2} = 0$ and
+$\Phi_{\omega_2}(a) = 0$, contradiction. Thus $z_{\omega_1} z_{\omega_2} = 0$
+for all $\omega_1 \ne \omega_2$; in particular $\omega \mapsto z_\omega$ is
+injective, so $\{z_\omega : \omega \in \Omega\} \subseteq M_0$ is uncountable.
+Corollary~\ref{cor:mo243711} follows at $\varepsilon = 1/64$.
+\end{proof}
+
+\section{The positive commutativity dichotomy and large-tolerance
+  regime}\label{sec:pos}
+
+For a positive contraction $0 \le x \le 1$ in $B(H)$, $t \in \R$, and
+$m \in \N$, define the piecewise-linear ramp
+$\varphi_{t,m}(x) := 1 - (1 - (m + 1)(x - t \cdot 1)_+)_+$
+(\leandecl{specApprox}{2822}).
+
+\begin{lemma}[Elementary upper spectral projections]\label{lem:spec}
+Let $0 \le x \le 1$ in $B(H)$ and let $t \in \R$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item $0 \le \varphi_{t,m}(x) \le \varphi_{t,m+1}(x) \le 1$, each
+    $\varphi_{t,m}(x)$ commutes with the commutant of $x$ and lies in every von
+    Neumann algebra $M \ni x$, and
+    $0 \le \varphi_{t,m}(x)(1 - \varphi_{t,k}(x)) \le \frac{m+1}{k+1}\cdot 1$
+    for all $m, k \ge 0$ \textup{(\leandecl{specApprox\_comm}{2825},
+    \leandecl{specApprox\_properties}{2839})}.
+  \item The strong limit $e_t(x) = \lim_{m \to \infty} \varphi_{t,m}(x)$ is a
+    self-adjoint projection lying in every von Neumann algebra $M \ni x$, with
+    $0 \le e_t(x)(x - t\cdot 1)$ and $0 \le (1 - e_t(x))(t\cdot 1 - x)$
+    \textup{(\leandecl{exists\_spectralProj}{2955})}.
+  \item If $0 \le x \le y \le 1$ commute and $t \le s$, then
+    $\varphi_{s,m}(x) \le \varphi_{t,m}(y)$ and hence $e_s(x) \le e_t(y)$
+    \textup{(\leandecl{specApprox\_mono\_op}{3102})}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Set $u = x - t\cdot 1$, $w_m = 1 - (m + 1)u_+ \le 1$, and
+$r_k = (w_k)_+ = 1 - \varphi_{t,k}(x)$. Proposition~\ref{prop:pospart}(1)
+and~(4) give $0 \le \varphi_{t,m}(x) \le \varphi_{t,m+1}(x) \le 1$, the
+commutant and subalgebra properties, and~(3). From $r_k w_k = r_k^2$ we obtain
+$(k + 1)r_k u_+ = r_k(1 - r_k) \le 1$, while
+$\varphi_{t,m}(x) \le (m + 1)u_+$ because $(w_m)_- \ge 0$; multiplying by $r_k$
+gives $0 \le \varphi_{t,m}(x) r_k \le \frac{m+1}{k+1}\cdot 1$. By
+Lemma~\ref{lem:vigier}, the strong limit $e = e_t(x)$ exists with
+$0 \le \varphi_{t,m}(x) \le e \le 1$ and $e \in M$. Letting $k \to \infty$ then
+$m \to \infty$ gives $e(1 - e) = 0$. Since
+$0 \le \varphi_{t,m}(x) u_- \le (m + 1)u_+ u_- = 0$, we get $eu_- = 0$ and
+$e(x - t\cdot 1) = eu_+ \ge 0$; since
+$0 \le (1 - e)u_+ \le r_k u_+ \le \frac{1}{k+1}\cdot 1$ for all $k$, we get
+$(1 - e)u_+ = 0$ and $(1 - e)(t\cdot 1 - x) = (1 - e)u_- \ge 0$.
+\end{proof}
+
+If commuting self-adjoint projections obey $p \le q$, then $pq = qp = p$
+(\leandecl{starProj\_mul\_of\_le}{3137}) and $q - p$ is a self-adjoint
+projection (\leandecl{isStarProjection\_sub}{3157}).
+
+\begin{proof}[Proof of Theorem~\ref{thm:comm}, Corollary~\ref{cor:abelian}, and
+  Proposition~\ref{prop:half}]
+By Lemma~\ref{lem:basic}(1), $0 \le x_n \le 1$ for all $n$. Pick $N_0 > 1/\varepsilon$,
+set $K = N_0 + 1$ and $N = K + 1$ (so $1/N \le \varepsilon$), and define
+$t_j = (j + 1)/N$ and $e_{n,j} = e_{t_j}(x_n) \in M$ for $n \in \N$ and
+$0 \le j < K$. By Lemma~\ref{lem:spec}, all $e_{n,j}$ pairwise commute,
+$e_{n,j}$ is increasing in $n$ and decreasing in $j$, and for $m_0 = 2N$ (using
+$(m_0 + 1)(1 - t_j) \ge (2N + 1)/N > 1$) Proposition~\ref{prop:pospart}(4)
+yields
+\[
+  0 \le 1 - e_{n,j} \le \bigl(1 - (m_0 + 1)(x_n - t_j \cdot 1)_+\bigr)_+
+    \le (2N + 1)(1 - x_n),
+\]
+so $\|v - e_{n,j} v\|^2 \le (2N + 1)\RePart\,\langle (1 - x_n)v, v \rangle \to
+0$ for every $v \in H$.
+
+Define $d_{j,0} = e_{0,j}$ and $d_{j,n+1} = e_{n+1,j} - e_{n,j}$ (pairwise
+orthogonal across $n$, with $\sum_{m=0}^n d_{j,m} = e_{n,j}$, hence separating
+since $e_{n,j} \to 1$ strongly). For each $\tau \in \mathcal{T} := \N^K$, form
+the commuting self-adjoint projection $q_\tau = \prod_{j=0}^{K-1} d_{j,\tau_j}
+\in M$. Then $q_{\tau_1} q_{\tau_2} = 0$ for $\tau_1 \ne \tau_2$,
+$e_{n,j} q_\tau = q_\tau$ if $\tau_j \le n$ and $0$ if $\tau_j > n$, and
+$\{q_\tau : \tau \in \mathcal{T}\}$ is separating on $H$ by induction on $K$.
+Put $Q = \{q_\tau : \tau \in \mathcal{T}\}$ and $M_0 = Q'' \subseteq M$. For
+any $b \in Q'$, $q_\tau(b e_{n,j} - e_{n,j} b) = 0$ for all $\tau$, so
+$e_{n,j} \in M_0$. Moreover, for any $a \in M_0$ and $\tau \in \mathcal{T}$
+with $q_\tau \ne 0$, pick a unit vector $u \in \ran(q_\tau)$; for every
+$\xi \in H$, the operator $B = |q_\tau \xi\rangle\langle u|$ lies in $Q'$, so
+evaluating $Ba = aB$ at $u$ yields $a q_\tau = c q_\tau$ with
+$c = \langle u, au \rangle$. Hence $M_0$ is commutative, and for any pairwise
+orthogonal set $S \subseteq M_0$ of nonzero projections, choosing $f(p) \in
+\mathcal{T}$ with $p q_{f(p)} \ne 0$ forces $p q_{f(p)} = q_{f(p)}$, making
+$f : S \to \mathcal{T}$ injective into countable $\N^K$; thus $M_0$ is
+countably decomposable.
+
+Finally, set $y_n = \frac{1}{N} \sum_{j=0}^{K-1} e_{n,j} \in M_0$, which is
+positive and monotone in $n$. Setting $E_0 = 1$, $E_{j+1} = e_{n,j}$
+($0 \le j < K$), $E_N = 0$, and $P_r = E_r - E_{r+1} = E_r(1 - E_{r+1})$ gives
+$\sum_{r=0}^{N-1} P_r = 1$, $\sum_{r=0}^{N-1} \frac{r}{N} P_r = y_n$, and
+$\frac{r}{N} P_r \le P_r x_n \le \frac{r+1}{N} P_r$ by Lemma~\ref{lem:spec}(2).
+Summing over $r$ yields $0 \le x_n - y_n \le \frac{1}{N}\cdot 1$, so
+$y_n \le x_n$ and $\|x_n - y_n\| \le 1/N \le \varepsilon$, proving
+Theorem~\ref{thm:comm} and Corollary~\ref{cor:abelian}. For
+Proposition~\ref{prop:half}, set $M_0 = \{1\}'' = B(H)' \subseteq M$: every
+nonzero projection $p \in M_0$ commutes with $|v\rangle\langle u|$ (for a unit
+$u \in \ran(p)$), giving $p = 1$, so $M_0$ is countably decomposable, while
+$0 \le x_n \le 1$ gives $\|x_n - \frac{1}{2}\cdot 1\| \le 1/2 \le \varepsilon$.
+\end{proof}
+
+\begin{remark}[Sequential normality, non-unital subalgebras, threshold
+  $\varepsilon_*$, and the open factor case]\label{rem:open}
+(1)~Theorem~\ref{thm:neg} shows that on non-$\sigma$-finite von Neumann
+algebras (cf.~\cite{BL26,BW17}), increasing sequences $0 \le x_n \uparrow 1$
+cannot be reduced by uniform $\varepsilon$-perturbation to a $\sigma$-finite
+subalgebra $M_0 \subseteq M$, even in Type~$\mathrm{I}_\infty$ and without
+large-cardinal assumptions, whereas Theorem~\ref{thm:comm} achieves this
+reduction for all commuting sequences. (2)~Allowing non-unital weak$^*$-closed
+$*$-subalgebras $M_0 \subseteq p M p$ ($p \in M$ a projection) gives no extra
+flexibility when $\varepsilon < 1$: $(1 - p)y_n(1 - p) = 0$ and $x_n \to 1$
+weakly force $\|1 - p\| \le \varepsilon < 1$, hence $p = 1$. (3)~By
+Theorem~\ref{thm:neg} and Proposition~\ref{prop:half}, the universal critical
+threshold satisfies $1/64 < \varepsilon_* \le 1/2$. (4)~In~\cite{We16}, Weaver
+also singled out the factor case $M = B(H)$ for nonseparable $H$; because a
+$\sigma$-finite subalgebra $M_0 \subseteq B(H)$ may couple distinct fibers of
+$H = \bigoplus_{\omega \in \Omega}^{\ell^2} K$, Question~\ref{q:weaver} for
+$M = B(H)$ (and for general non-$\sigma$-finite factors) remains open.
+\end{remark}
+
+\section{Formal verification in Lean 4}\label{sec:lean}
+
+All results are formally verified in \leanid{Mathoverflow243711.lean}, a single
+3,933-line Lean~4 file with namespace \leanid{Mathoverflow243711} containing
+169 top-level declarations (6 public and 163 private). The formalization
+imports only three Mathlib modules:
+\begin{itemize}[leftmargin=2.2em,itemsep=1pt,topsep=3pt]
+  \item \texttt{Mathlib.Analysis.InnerProductSpace.Positive},
+  \item \texttt{Mathlib.Analysis.VonNeumannAlgebra.Basic}, and
+  \item \texttt{Mathlib.Analysis.InnerProductSpace.l2Space}.
+\end{itemize}
+Table~\ref{tab:structure} summarizes the file layout. Checking with
+\texttt{\#print axioms} confirms that all five exported theorems,
+\begin{itemize}[leftmargin=2.2em,itemsep=1pt,topsep=3pt]
+  \item \leandecl{exists\_vonNeumann\_monotone\_wot\_one\_not\_approx}{2497}
+    (Theorem~\ref{thm:neg}),
+  \item \leandecl{mathoverflow\_243711}{2800}
+    (Corollary~\ref{cor:mo243711}),
+  \item \leandecl{exists\_countablyDecomposable\_approx\_of\_commute}{3171}
+    (Theorem~\ref{thm:comm}),
+  \item \leandecl{exists\_countablyDecomposable\_approx\_of\_commutative}{3823}
+    (Corollary~\ref{cor:abelian}), and
+  \item \leandecl{exists\_countablyDecomposable\_approx\_of\_half\_le}{3839}
+    (Proposition~\ref{prop:half}),
+\end{itemize}
+depend solely on the three standard Lean axioms \leanid{propext},
+\leanid{Classical.choice}, and \leanid{Quot.sound}.
+
+\begin{table}[ht]
+\centering
+\caption{Structure of \leanid{Mathoverflow243711.lean} (3,933 lines,
+169 declarations: 6 public, 163 private).}\label{tab:structure}
+\small
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Paper & Line range & Decls & Contents \\
+\midrule
+\S\ref{subsec:bg} & 1--51 & 1 &
+  Imports and \leanid{CountablyDecomposable} \\
+\S\ref{sec:calc} & 52--407 & 36 &
+  Loewner order, norm bounds, Lemma~\ref{lem:basic}, closure \\
+\S\ref{sec:calc} & 408--1128 & 36 &
+  Visser square root (Lemma~\ref{lem:visser}) and positive part \\
+\S\ref{sec:calc} & 1129--1290 & 7 &
+  Double commutants and Vigier limit (Lemma~\ref{lem:vigier}) \\
+\S\ref{sec:ladder} & 1291--1950 & 42 &
+  Four-step ladder, descent, Proposition~\ref{prop:irred} \\
+\S\ref{sec:neg} & 1951--2487 & 35 &
+  Block-diagonal algebra $M$ and global ladder \\
+\S\ref{subsec:main}, \S\ref{sec:neg} & 2488--2814 & 2 &
+  Central supports, Theorem~\ref{thm:neg}, Corollary~\ref{cor:mo243711} \\
+\S\ref{subsec:main}, \S\ref{sec:pos} & 2815--3887 & 10 &
+  Spectral projections, Theorem~\ref{thm:comm}, Proposition~\ref{prop:half} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{Bl06}
+B.~Blackadar, \emph{Operator Algebras: Theory of $C^*$-Algebras and von Neumann
+Algebras}, Encyclopaedia Math.\ Sci., vol.~122, Springer-Verlag, Berlin, 2006,
+doi:10.1007/978-3-540-34197-0.
+
+\bibitem{BL26}
+D.~P. Blecher and L.~E. Labuschagne, Quantum integrals (With an Appendix on the
+solution to Haagerup's weight problem), preprint (2026), arXiv:2610.06771.
+
+\bibitem{BW17}
+D.~P. Blecher and N.~Weaver, Quantum measurable cardinals, \emph{J.\ Funct.\
+Anal.} \textbf{273} (2017), no.~5, 1870--1890, doi:10.1016/j.jfa.2017.05.006.
+
+\bibitem{dlS16}
+M.~de la Salle, Comment on \emph{Countably decomposable von Neumann algebras},
+MathOverflow, July~5, 2016,
+\url{https://mathoverflow.net/questions/243711#comment601349_243711}.
+
+\bibitem{Di81}
+J.~Dixmier, \emph{von Neumann Algebras}, North-Holland Math.\ Library, vol.~27,
+North-Holland, Amsterdam, 1981.
+
+\bibitem{KR97a}
+R.~V. Kadison and J.~R. Ringrose, \emph{Fundamentals of the Theory of Operator
+Algebras. Vol.~I: Elementary Theory}, Grad.\ Stud.\ Math., vol.~15, Amer.\
+Math.\ Soc., Providence, RI, 1997, doi:10.1090/gsm/015.
+
+\bibitem{KR97b}
+R.~V. Kadison and J.~R. Ringrose, \emph{Fundamentals of the Theory of Operator
+Algebras. Vol.~II: Advanced Theory}, Grad.\ Stud.\ Math., vol.~16, Amer.\
+Math.\ Soc., Providence, RI, 1997, doi:10.1090/gsm/016.
+
+\bibitem{RSN90}
+F.~Riesz and B.~Sz.-Nagy, \emph{Functional Analysis}, Dover, New York, 1990.
+
+\bibitem{Sa98}
+S.~Sakai, \emph{$C^*$-Algebras and $W^*$-Algebras}, Classics Math.,
+Springer-Verlag, Berlin, 1998, doi:10.1007/978-3-642-61993-9.
+
+\bibitem{Ta02}
+M.~Takesaki, \emph{Theory of Operator Algebras~I}, Encyclopaedia Math.\ Sci.,
+vol.~124, Springer-Verlag, Berlin, 2002.
+
+\bibitem{Vi46}
+J.-P. Vigier, \emph{\'Etude sur les suites infinies d'op\'erateurs hermitiens},
+Ph.D.\ thesis (Th\`ese no.~1089), Universit\'e de Gen\`eve, 1946.
+
+\bibitem{Vs37}
+C.~Visser, Note on linear operators, \emph{Proc.\ Kon.\ Akad.\ Wetensch.\
+Amsterdam} \textbf{40} (1937), no.~3, 270--272.
+
+\bibitem{We16}
+N.~Weaver, Countably decomposable von Neumann algebras, MathOverflow question
+243711, asked July~5, 2016 (edited July~8, 2016),
+\url{https://mathoverflow.net/questions/243711}.
+
+\end{thebibliography}
+
+\end{document}
